@@ -1,0 +1,38 @@
+{
+  "name": "briefready",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "node scripts/run-apps.mjs dev",
+    "start": "node scripts/run-apps.mjs start",
+    "build": "npm run build -w backend && npm run build -w frontend",
+    "typecheck": "npm run db:generate && tsc --noEmit",
+    "test": "node --disable-warning=ExperimentalWarning --experimental-strip-types --test backend/lib/*.test.ts",
+    "postinstall": "npm run db:generate",
+    "db:generate": "npm run db:generate -w backend",
+    "db:dev": "npm run db:dev -w backend",
+    "db:deploy": "npm run db:deploy -w backend",
+    "lint": "eslint .",
+    "test:persistence": "npm run test:persistence -w backend",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "tsx": "4.23.15",
+    "@types/node": "^22",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.3.1",
+    "@playwright/test": "^1.57.0"
+  },
+  "workspaces": [
+    "frontend",
+    "backend",
+    "packages/*"
+  ]
+}

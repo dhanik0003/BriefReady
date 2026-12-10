@@ -1,0 +1,19 @@
+services:
+  backend:
+    build:
+      context: .
+      target: backend
+    env_file:
+      - backend/.env
+    ports:
+      - "127.0.0.1:4000:4000"
+  frontend:
+    build:
+      context: .
+      target: frontend
+      args:
+        BACKEND_URL: http://backend:4000
+    depends_on:
+      - backend
+    ports:
+      - "3000:3000"
