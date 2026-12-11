@@ -1,3 +1,4 @@
+import { detachJudge } from "./lib/google-login";
 import NextAuth from "next-auth";
 import { sessionsConfigured } from "./lib/sessions";
 import Google from "next-auth/providers/google";
@@ -17,10 +18,20 @@ export const authConfigured = () => Boolean(
 
 export const { handlers, auth, signIn, signOut } = NextAuth(() => ({
   adapter: sessionsConfigured() ? PrismaAdapter(database()) : undefined,
-  providers: authConfigured() ? [Google] : [],
+  providers: authConfigured() ? [Google({ authorization: { params: { prompt: "select_account" } } })] : [],
   session: { strategy: "database" },
   pages: { signIn: "/sign-in" },
   callbacks: {
+    async signIn({ account, user, profile }) {
+      if (account?.provider !== "google") return true;
+      if (!profile?.email || profile.email_verified !== true || isJudge(profile.email)) return false;
+      if (isJudge(user.email)) {
+        if (!user.id || profile.sub !== account.providerAccountId) return false;
+        const result = await detachJudge(database(), account.providerAccountId, user.id);
+        return result.count === 1;
+      }
+      return true;
+    },
     session({ session, user }) {
       return {
         expires: new Date(session.expires).toISOString(),
