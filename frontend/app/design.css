@@ -664,3 +664,30 @@
     }
   }
 }
+@media screen {
+  .site-header .avatar {
+    background:var(--light);
+    border:1px solid var(--line);
+    color:var(--blue);
+    border-radius:50%;
+    width:42px;
+    padding:0;
+    flex:none;
+  }
+  .profile-panel {
+    background:var(--white);
+    border:1px solid var(--line);
+    color:var(--ink);
+    border-radius:12px;
+    width:min(26rem,94vw);
+    padding:0;
+    max-height:90dvh;
+    overflow:auto;
+    overflow-wrap:anywhere;
+  }
+  .profile-panel>div {padding:1.4rem}
+  .profile-panel::backdrop {background:#090e0bc2}
+  .profile-panel summary{color:var(--pink)}
+  .project-form form{max-width:48rem;margin:auto}
+  @media(min-width:681px){.site-header .avatar{margin-left:-.85rem}}
+}

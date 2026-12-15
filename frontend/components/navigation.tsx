@@ -1,4 +1,5 @@
 "use client";
+import Profile from "./profile";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
@@ -53,6 +54,7 @@ export default function Navigation() {
         >
           <Icon name={light ? "moon" : "sun"} />
         </button>
+        <Profile key={path} />
       </nav>
     </header>
   );

@@ -3,18 +3,16 @@ import {Icon} from "./icons";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { signOut } from "next-auth/react";
 import { projectCategories } from "@briefready/contracts";
 import { api } from "../lib/api";
 
 type Row = { id: string; title: string; category: string; score: number | null; version: number; unresolved: number; updatedAt: string };
 
-export default function Dashboard({ name, email }: { name: string; email: string }) {
+export default function Dashboard() {
   const router = useRouter();
   const [result, setResult] = useState<{ key: string; rows: Row[] } | null>(null);
   const [search, setSearch] = useState("");
   const [archived, setArchived] = useState(false);
-  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const [request, setRequest] = useState("");
@@ -34,14 +32,13 @@ export default function Dashboard({ name, email }: { name: string; email: string
   }, [search, archived, listKey]);
 
   async function perform(task: () => Promise<void>) {
-    setPending(true); setError(""); setMessage("");
+    setPending(true); setError("");
     try { await task(); } catch (failure) { setError((failure as Error).message); }
     finally { setPending(false); }
   }
 
   return <section className="workspace">
     <div className="heading"><div><h1>My projects</h1><p>Open a brief or create a project from a client request.</p></div><a className="button" href="#new-project"><Icon name="plus"/>New project</a></div>
-    {message && <p role="status" className="notice">{message}</p>}
     {error && <div role="alert" className="error">{error} <button className="secondary" onClick={() => { setError(""); setReload(value => value + 1); }}>Retry</button></div>}
     <div className="toolbar">
       <label>Search projects<input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search by title" /></label>
@@ -54,7 +51,7 @@ export default function Dashboard({ name, email }: { name: string; email: string
         {row.version>0&&<progress aria-label="Brief readiness" value={row.score??0} max={100}/>}<small>Updated {new Date(row.updatedAt).toLocaleDateString()}</small>
       </Link>)}
     </div>}
-    <div className="grid two section">
+    <div className="section project-form">
       <form className="card" id="new-project" onSubmit={event => {
         event.preventDefault();
         const input = new FormData(event.currentTarget);
@@ -76,28 +73,6 @@ export default function Dashboard({ name, email }: { name: string; email: string
         <p>Creating the project saves this original text. You can delete the project from its workspace.</p>
         <button disabled={pending}>Save project</button>
       </form>
-      <div className="card">
-        <h2>Profile</h2><p>{email.endsWith("@briefready.invalid")?"Judge demo · Separate sample workspace":email}</p>
-        <form onSubmit={event => {
-          event.preventDefault();
-          const data = new FormData(event.currentTarget);
-          void perform(async () => {
-            await api("profile", "PATCH", { name: data.get("name") });
-            setMessage("Profile updated.");
-            router.refresh();
-          });
-        }}>
-          <label>Display name<input name="name" defaultValue={name} maxLength={100} required /></label>
-          <button className="secondary" disabled={pending}>Save profile</button>
-        </form>
-        <div className="actions"><button className="secondary" onClick={() => signOut({ redirectTo: "/" })}>Sign out</button>
-        <button className="danger secondary" disabled={pending} onClick={() => {
-          if (window.confirm("Permanently delete your account, projects, briefs and share links?")) void perform(async () => {
-            await api("profile", "DELETE", { confirm: true });
-            await signOut({ redirectTo: "/" });
-          });
-        }}>Delete account</button></div>
-      </div>
     </div>
   </section>;
 }
