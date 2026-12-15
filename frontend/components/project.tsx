@@ -69,6 +69,10 @@ export default function Project({ id, judge }: { id: string; judge:boolean }) {
   return <section className="workspace">
     <Link href="/projects">← Projects</Link>
     <div className="heading"><div><p className="eyebrow">{project.category}{project.archived ? " · Archived" : ""}</p><h1>{project.title}</h1></div>
+    </div>
+    {error && <p role="alert" className="error">{error}</p>}
+    <details className="project-controls">
+      <summary>Project settings</summary>
       <div className="actions">
         <button className="secondary" disabled={busy} onClick={() => void action(refresh)}><Icon name="refresh"/>Refresh</button>
         <button className="secondary" disabled={busy} onClick={() => void action(async () => { const copy = await api<{ id: string }>(`${path}/duplicate`, "POST"); router.push(`/projects/${copy.id}`); })}><Icon name="copy"/>Duplicate</button>
@@ -77,17 +81,14 @@ export default function Project({ id, judge }: { id: string; judge:boolean }) {
           if (confirm("Permanently delete this project, its versions and share links?")) void action(async () => { await api(path, "DELETE"); router.push("/projects"); });
         }}><Icon name="trash"/>Delete</button>
       </div>
-    </div>
-    {error && <p role="alert" className="error">{error}</p>}
-    <details className="card">
-      <summary>Rename project</summary>
+      <h3>Rename project</h3>
       <form onSubmit={event => {
         event.preventDefault();
         const title = new FormData(event.currentTarget).get("title");
         void action(async () => { await api(path, "PATCH", { title }); await refresh(); });
       }}><label>Project title<input name="title" defaultValue={project.title} minLength={2} maxLength={120} required /></label><button disabled={busy}>Save title</button></form>
     </details>
-    <details className="card source" open={!analysis}><summary>Original client request</summary><p className="preserve">{project.originalRequest}</p></details>
+    <details className="project-controls source" open={!analysis}><summary>Original client request</summary><p className="preserve">{project.originalRequest}</p></details>
     {!analysis && <div className="card section">
       <h2>Start analysis</h2><p>If AI is configured, the original request and category are sent to the configured provider. <Link href="/privacy">Privacy details</Link></p>
       <button disabled={busy || project.archived} onClick={() => void action(async () => { await api(`${path}/analyze`, "POST"); await refresh(); })}>{busy ? "Analyzing…" : "Analyze request"}</button>

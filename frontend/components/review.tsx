@@ -67,7 +67,7 @@ export default function Review({ scores, state, sections, version, approved, tit
     {tab === "Overview" && <div className="grid two">
       <div className="card">
         <p className="eyebrow">AI-assisted analysis · Version {version}</p>
-        <h2>Brief readiness</h2><div className="score" style={{backgroundImage:"conic-gradient(var(--accent) "+scores.overall+"%,var(--line) 0)"}}><div>{scores.overall}<small>/100</small></div></div>
+        <h2>Brief readiness</h2><div className="score"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="none" stroke="var(--line)" strokeWidth="5"/><circle cx="50" cy="50" r="46" fill="none" stroke="var(--accent)" strokeWidth="5" pathLength="100" strokeDasharray={scores.overall+" 100"} transform="rotate(-90 50 50)"/></svg><div>{scores.overall}<small>/100</small></div></div>
         <p>{scores.overall < 40 ? "Insufficient information" : scores.overall < 70 ? "Requires clarification" : scores.overall < 90 ? "Mostly defined" : "Ready for human review"}</p>
         <p>{state.requirements.length} requirements · {unconfirmed} unresolved · {state.contradictions.filter(issue => !issue.resolved).length} open conflicts · {state.questions.filter(question => question.status === "PENDING").length} unanswered questions · {state.risks.length} scope risks</p>
         {scores.contradictionPenalty>0&&<p>Conflict penalty: {scores.contradictionPenalty} points.</p>}

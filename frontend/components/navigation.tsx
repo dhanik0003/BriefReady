@@ -20,9 +20,8 @@ export default function Navigation() {
           </span>
           BriefReady
         </Link>
-        <div className="rail">
+        <div className="top-links">
           {[
-            ["/", "home", "Home"],
             ["/projects", "projects", "My projects"],
             ["/reviews", "clients", "Client reviews"],
           ].map(([href, name, label]) => (
@@ -35,7 +34,7 @@ export default function Navigation() {
                   : undefined
               }
             >
-              <Icon name={name} />
+              {path !== "/" && <Icon name={name} />}
               {label}
             </Link>
           ))}
@@ -53,7 +52,6 @@ export default function Navigation() {
           }}
         >
           <Icon name={light ? "moon" : "sun"} />
-          <span>{light ? "Dark" : "Light"} mode</span>
         </button>
       </nav>
     </header>
