@@ -199,6 +199,81 @@ export async function manage(
         return { token };
       }
       const { id } = z.object({ id: z.uuid() }).parse(body);
+      if (op === "incorporate-all") {
+        const input = z
+          .object({
+            version: z.number().int(),
+            ids: z.array(z.uuid()).min(2).max(60),
+          })
+          .parse(body);
+        check(
+          input.version === p.version,
+          "Refresh before incorporating feedback.",
+          409,
+        );
+        const batch = await tx.assignment.findFirst({
+          where: { id, access: { projectId, revoked: null } },
+          include: {
+            notes: {
+              where: {
+                kind: "ANSWER",
+                resolvedAt: null,
+                id: { in: input.ids },
+              },
+            },
+            analysis: { select: { version: true } },
+          },
+        });
+        check(
+          batch && batch.notes.length === input.ids.length,
+          "Answers changed. Refresh decisions.",
+          409,
+        );
+        const previous = a.snapshot as unknown as AnalysisState;
+        const targets = new Set<string>();
+        const answers = batch.notes.map((n) => {
+          const q = previous.questions.find(
+            (q) => q.id === n.target && q.status === "PENDING",
+          );
+          check(
+            q && !targets.has(q.requirementId),
+            "A question changed or has multiple answers. Review individually.",
+            409,
+          );
+          targets.add(q.requirementId);
+          return { questionId: q.id, action: "answer", answer: n.content };
+        });
+        const next = refine(
+          previous,
+          refinement.parse({ version: p.version, answers }),
+        );
+        for (const n of batch.notes) {
+          const q = previous.questions.find((q) => q.id === n.target)!;
+          next.requirements
+            .find((r) => r.id === q.requirementId)!
+            .evidence.push({ source: "CLIENT", text: n.content });
+        }
+        await saveVersion(
+          tx,
+          p,
+          next,
+          false,
+          `Incorporated ${answers.length} answers from ${batch.notes[0].author} on v${batch.analysis.version}`,
+        );
+        const updated = await tx.feedback.updateMany({
+          where: { assignmentId: id, id: { in: input.ids }, resolvedAt: null },
+          data: {
+            resolution: "Applied in v" + (p.version + 1),
+            resolvedAt: new Date(),
+          },
+        });
+        check(
+          updated.count === answers.length,
+          "Answers changed. Refresh decisions.",
+          409,
+        );
+        return { ok: true };
+      }
       if (op === "assign" || op === "revoke") {
         const access = await tx.clientAccess.findFirst({
           where: { id, projectId, revoked: null },

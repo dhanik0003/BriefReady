@@ -26,6 +26,7 @@ type Member = {
   revoked: string;
   joined: string;
   assignments: {
+    id: string;
     decision: string;
     decidedAt: string;
     comment: string;
@@ -249,71 +250,106 @@ export default function Workflow({
                       </button>
                     </div>
                   )}
-                  {m.assignments.map((a) => (
-                    <div key={a.analysis.version}>
-                      <p>
-                        v{a.analysis.version} ·{" "}
-                        {a.decision
-                          ? a.decision + " · " + date(a.decidedAt)
-                          : a.analysis.version === version
-                            ? "Awaiting review"
-                            : "Superseded"}{" "}
-                        {a.comment}
-                      </p>
-                      {a.notes.map((n) => (
-                        <blockquote key={n.id}>
-                          <small>
-                            {date(n.createdAt)} · {n.kind} ·{" "}
-                            {state.questions.find((q) => q.id === n.target)
-                              ?.question ??
-                              state.requirements.find((r) => r.id === n.target)
-                                ?.title ??
-                              "Historical item"}
-                          </small>
-                          <p>{n.content}</p>
-                          {n.resolution || (
-                            <div className="actions">
-                              <button
-                                className="secondary"
-                                onClick={() =>
-                                  mutation("resolve", { id: n.id })
-                                }
-                              >
-                                Resolve
-                              </button>
-                              <button
-                                onClick={() => {
-                                  const wording =
-                                    n.kind === "ANSWER"
-                                      ? n.content
-                                      : prompt(
-                                          "Review the replacement wording for the requirement",
-                                          n.content,
-                                        );
-                                  if (
-                                    wording &&
-                                    confirm(
-                                      "Create a new draft version with this wording?",
+                  {m.assignments.map((a) => {
+                    const ids = a.notes
+                      .filter(
+                        (n) =>
+                          n.kind === "ANSWER" &&
+                          !n.resolution &&
+                          state.questions.some(
+                            (q) => q.id === n.target && q.status === "PENDING",
+                          ),
+                      )
+                      .map((n) => n.id);
+                    return (
+                      <div key={a.analysis.version}>
+                        <p>
+                          v{a.analysis.version} ·{" "}
+                          {a.decision
+                            ? a.decision + " · " + date(a.decidedAt)
+                            : a.analysis.version === version
+                              ? "Awaiting review"
+                              : "Superseded"}{" "}
+                          {a.comment}
+                        </p>
+                        {!m.revoked && ids.length > 1 && ids.length <= 60 && (
+                          <button
+                            onClick={() => {
+                              if (
+                                confirm(
+                                  `Apply ${ids.length} client answers from v${a.analysis.version} to one new draft (v${version + 1})?`,
+                                )
+                              )
+                                run(async () => {
+                                  await clients("incorporate-all", {
+                                    id: a.id,
+                                    ids,
+                                    version,
+                                  });
+                                  await reload();
+                                  await refresh();
+                                });
+                            }}
+                          >
+                            Incorporate all answers ({ids.length})
+                          </button>
+                        )}
+                        {a.notes.map((n) => (
+                          <blockquote key={n.id}>
+                            <small>
+                              {date(n.createdAt)} · {n.kind} ·{" "}
+                              {state.questions.find((q) => q.id === n.target)
+                                ?.question ??
+                                state.requirements.find(
+                                  (r) => r.id === n.target,
+                                )?.title ??
+                                "Historical item"}
+                            </small>
+                            <p>{n.content}</p>
+                            {n.resolution || (
+                              <div className="actions">
+                                <button
+                                  className="secondary"
+                                  onClick={() =>
+                                    mutation("resolve", { id: n.id })
+                                  }
+                                >
+                                  Resolve
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    const wording =
+                                      n.kind === "ANSWER"
+                                        ? n.content
+                                        : prompt(
+                                            "Review the replacement wording for the requirement",
+                                            n.content,
+                                          );
+                                    if (
+                                      wording &&
+                                      confirm(
+                                        "Create a new draft version with this wording?",
+                                      )
                                     )
-                                  )
-                                    run(async () => {
-                                      await clients("incorporate", {
-                                        id: n.id,
-                                        version,
-                                        wording,
+                                      run(async () => {
+                                        await clients("incorporate", {
+                                          id: n.id,
+                                          version,
+                                          wording,
+                                        });
+                                        await refresh();
                                       });
-                                      await refresh();
-                                    });
-                                }}
-                              >
-                                Incorporate in new draft
-                              </button>
-                            </div>
-                          )}
-                        </blockquote>
-                      ))}
-                    </div>
-                  ))}
+                                  }}
+                                >
+                                  Incorporate in new draft
+                                </button>
+                              </div>
+                            )}
+                          </blockquote>
+                        ))}
+                      </div>
+                    );
+                  })}
                 </article>
               ))}
             </>

@@ -107,8 +107,16 @@ try {
     target: state.requirements[0].id,
     content: "Limit to campus events",
   });
+  for (const q of state.questions.slice(1, 4)) {
+    await clientAction(client.id, "feedback", {
+      id: a.id,
+      kind: "ANSWER",
+      target: q.id,
+      content: "Confirmed for campus events",
+    });
+  }
   const m = (await members(p.id)).find((r) => r.email === client.email)!;
-  assert.equal(m.assignments[0].notes.length, 2);
+  assert.equal(m.assignments[0].notes.length, 5);
   await manage(owner.id, p.id, "incorporate", {
     id: m.assignments[0].notes[0].id,
     wording: "University students",
@@ -332,6 +340,44 @@ try {
     result: { version: number };
   }[];
   assert.equal(log[0].result.version, 3);
+  const ids = m.assignments[0].notes
+    .filter((n) => n.kind === "ANSWER" && n.target !== state.questions[0].id)
+    .map((n) => n.id);
+  const answerBatch = { id: a.id, ids, version: 3 };
+  await assert.rejects(manage(other.id, p.id, "incorporate-all", answerBatch));
+  await assert.rejects(
+    manage(owner.id, p.id, "incorporate-all", {
+      ...answerBatch,
+      ids: [...ids, randomUUID()],
+    }),
+  );
+  await manage(owner.id, p.id, "incorporate-all", answerBatch);
+  await assert.rejects(manage(owner.id, p.id, "incorporate-all", answerBatch));
+  await assert.rejects(approved(owner.id, p.id, 4));
+  await manage(owner.id, p.id, "assign", { id: m.id, version: 4 });
+  const fourth = (await reviews(client.id)).find(
+    (r) => r.analysis.version === 4,
+  )!;
+  await clientAction(client.id, "sign", {
+    id: fourth.id,
+    decision: "APPROVED",
+    comment: "Approved answerBatch",
+  });
+  const finalState = (await approved(owner.id, p.id, 4)).state;
+  for (const q of state.questions.slice(1, 4)) {
+    assert.equal(
+      finalState.questions.find((x) => x.id === q.id)?.status,
+      "ANSWERED",
+    );
+    assert.ok(
+      finalState.requirements
+        .find((x) => x.id === q.requirementId)
+        ?.evidence.some((e) => e.source === "CLIENT"),
+    );
+  }
+  console.log(
+    "PASS bulk incorporation, stale retries, client evidence and sign-off",
+  );
   await manage(owner.id, p.id, "revoke", { id: m.id });
   assert.equal((await reviews(client.id)).length, 0);
   console.log(
