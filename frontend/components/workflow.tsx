@@ -1,4 +1,6 @@
 "use client";
+import { Icon } from "./icons";
+import { Guide, Practice } from "./guide";
 import { useEffect, useState } from "react";
 import type {
   AnalysisState,
@@ -35,6 +37,7 @@ type Member = {
   }[];
 };
 type Props = {
+  judge: boolean;
   id: string;
   version: number;
   approved: boolean;
@@ -46,6 +49,7 @@ type Props = {
 export type Run = (fn: () => Promise<void>, success?: string) => void;
 const date = (s: string) => new Date(s).toLocaleString();
 export default function Workflow({
+  judge,
   id,
   version,
   approved,
@@ -93,10 +97,29 @@ export default function Workflow({
       await clients(op, data);
       await reload();
     }, "Saved.");
+  const openPanel = (next: string) => {
+    show(next);
+    document.getElementById("workspace-tools")?.scrollIntoView({block:"start"});
+    history.replaceState(
+      null,
+      "",
+      location.pathname + location.search + (next ? "#" + next : ""),
+    );
+    run(reload);
+  };
   return (
-    <div className="workflow">
+    <div className="workflow" id="workspace-tools">
+      {judge && <Guide tab={tab} open={openPanel} busy={busy} ready={ready} />}
       <div className="tabs">
-        <a href="#history">History</a>
+        <button
+          disabled={busy}
+          aria-pressed={!tab}
+          className={tab ? "secondary" : ""}
+          onClick={() => openPanel("")}
+        >
+          <Icon name="projects" />
+          Brief overview
+        </button>
         {Object.entries({
           clients: "Client review",
           scope: "Scope changes",
@@ -106,16 +129,17 @@ export default function Workflow({
             key={key}
             disabled={busy}
             className={key === tab ? "" : "secondary"}
-            onClick={() => {
-              const next = tab === key ? "" : key;
-              show(next);
-              history.replaceState(null, "", "#" + next);
-              run(reload);
-            }}
+            aria-pressed={tab === key}
+            onClick={() => openPanel(tab === key ? "" : key)}
           >
+            <Icon name={key} />
             {label}
           </button>
         ))}
+        <a href="#history">
+          <Icon name="history" />
+          History
+        </a>
       </div>
       <p className="notice">
         Version {version} · {approved ? "Owner approved" : "Owner draft"} ·{" "}
@@ -132,6 +156,7 @@ export default function Workflow({
             })
           }
         >
+          <Icon name="refresh" />
           Refresh decisions
         </button>
       </p>
@@ -144,6 +169,7 @@ export default function Workflow({
         <fieldset disabled={busy} className="card" id={tab}>
           {tab === "clients" ? (
             <>
+              {judge && <Practice />}
               <h2>Invite a client to v{version}</h2>
               <p>
                 Send the link privately. The recipient must sign in with the
@@ -448,11 +474,40 @@ function Scope({
               required
               minLength={5}
               maxLength={6000}
+              rows={4}
               name="message"
               placeholder="Add QR attendance tracking. Keep the current deadline."
             />
           </label>
-          <button>Compare against v{version}</button>
+          <div className="actions">
+            <button
+              type="button"
+              className="secondary"
+              onClick={(e) => {
+                const field =
+                  e.currentTarget.form?.elements.namedItem("message");
+                if (
+                  field instanceof HTMLTextAreaElement &&
+                  (!field.value.trim() ||
+                    confirm("Replace the current message with the example?"))
+                ) {
+                  field.value =
+                    "Add QR code attendance tracking, automated email reminders before events and a waiting list for full events. Remove CSV export. Keep the original deadline unchanged.";
+                  field.focus();
+                }
+              }}
+            >
+              <Icon name="spark" />
+              Try example
+            </button>
+            <button>
+              <Icon name="scope" />
+              Compare against v{version}
+            </button>
+          </div>
+          <small>
+            Comparison uses AI. Review each suggestion before applying changes.
+          </small>
         </form>
       )}
       <h3>Change history</h3>

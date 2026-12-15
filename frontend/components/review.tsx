@@ -67,10 +67,11 @@ export default function Review({ scores, state, sections, version, approved, tit
     {tab === "Overview" && <div className="grid two">
       <div className="card">
         <p className="eyebrow">AI-assisted analysis · Version {version}</p>
-        <h2>Brief readiness</h2><div className="score">{scores.overall}<small>/100</small></div>
+        <h2>Brief readiness</h2><div className="score" style={{backgroundImage:"conic-gradient(var(--accent) "+scores.overall+"%,var(--line) 0)"}}><div>{scores.overall}<small>/100</small></div></div>
         <p>{scores.overall < 40 ? "Insufficient information" : scores.overall < 70 ? "Requires clarification" : scores.overall < 90 ? "Mostly defined" : "Ready for human review"}</p>
         <p>{state.requirements.length} requirements · {unconfirmed} unresolved · {state.contradictions.filter(issue => !issue.resolved).length} open conflicts · {state.questions.filter(question => question.status === "PENDING").length} unanswered questions · {state.risks.length} scope risks</p>
-        <p>Unresolved contradiction penalty: {scores.contradictionPenalty} points.</p>
+        {scores.contradictionPenalty>0&&<p>Conflict penalty: {scores.contradictionPenalty} points.</p>}
+        <button onClick={()=>setTab(state.questions.some(q=>q.status==="PENDING")?"Clarifications":"Project brief")}>{state.questions.some(q=>q.status==="PENDING")?"Answer open questions":"Review project brief"} →</button>
       </div>
       <div className="card"><h2>Category completeness</h2>
         <div className="meters">{scores.categoryScores.map(score => <div key={score.category}>

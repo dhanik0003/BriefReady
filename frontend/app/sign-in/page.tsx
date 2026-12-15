@@ -1,4 +1,5 @@
 "use client";
+import {Icon} from "../../components/icons";
 
 import Link from "next/link";
 import { signIn } from "next-auth/react";
@@ -35,7 +36,7 @@ export default function SignIn() {
 
   return <section className="narrow"><div className="card">
     <h1>{create ? "Create an account" : "Sign in"}</h1>
-    <form onSubmit={submit}>
+    <p className="muted">Invited to review? Continue with Google using the email on your invitation.</p><form onSubmit={submit}>
       <label>Email<input name="email" type="email" required maxLength={254} autoComplete="email" /></label>
       <label>Password<input name="password" type="password" required minLength={12} maxLength={128} autoComplete={create ? "new-password" : "current-password"} /></label>
       {create && <p className="muted">Use at least 12 characters.</p>}
@@ -48,8 +49,8 @@ export default function SignIn() {
         const setup = await fetch("/api/health", { cache: "no-store" });
         if (!setup.ok || !(await setup.json()).authConfigured) throw new Error("Google sign-in is unavailable.");
         await signIn("google", { redirectTo: location.search.includes("review=1") ? "/reviews" : "/projects" });
-      })}>Continue with Google</button>
-      <Link className="button secondary" href="/judge">Judge demo login</Link>
+      })}><b aria-hidden="true">G</b> Continue with Google</button>
+      <Link className="button secondary" prefetch={false} href="/judge"><Icon name="play"/>Judge demo login</Link>
     </div>
   </div></section>;
 }

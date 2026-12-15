@@ -70,11 +70,11 @@ export default function Inbox() {
           Accept invitation
         </button>
       )}
-      <p>
-        For invitations,{" "}
+      {(token || !rows.length) && <p className="notice">
+        {token ? "Accept to open the brief. If you need to switch accounts, " : "Open the full private link from the project owner in this tab, then "}
         <a href="/sign-in?review=1">sign in with the invited Google email</a>.
-        Return here to accept.
-      </p>
+      </p>}
+      {rows.some(r=>!r.decision && r.analysis.version===r.analysis.project.version) && <p className="notice">Read the brief, answer open questions and leave feedback. Record your decision last. It closes feedback for that version.</p>}
       <fieldset disabled={busy}>
         {rows.map(
           ({

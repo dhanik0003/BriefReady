@@ -1,4 +1,5 @@
 "use client";
+import {Icon} from "./icons";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -30,7 +31,7 @@ function comparison(previous: AnalysisState, current: AnalysisState) {
   ];
 }
 
-export default function Project({ id }: { id: string }) {
+export default function Project({ id, judge }: { id: string; judge:boolean }) {
   const router = useRouter();
   const path = `projects/${id}`;
   const [detail, setDetail] = useState<Detail | null>(null);
@@ -69,12 +70,12 @@ export default function Project({ id }: { id: string }) {
     <Link href="/projects">← Projects</Link>
     <div className="heading"><div><p className="eyebrow">{project.category}{project.archived ? " · Archived" : ""}</p><h1>{project.title}</h1></div>
       <div className="actions">
-        <button className="secondary" disabled={busy} onClick={() => void action(refresh)}>Refresh</button>
-        <button className="secondary" disabled={busy} onClick={() => void action(async () => { const copy = await api<{ id: string }>(`${path}/duplicate`, "POST"); router.push(`/projects/${copy.id}`); })}>Duplicate</button>
-        <button className="secondary" disabled={busy} onClick={() => void action(async () => { await api(path, "PATCH", { archived: !project.archived }); await refresh(); })}>{project.archived ? "Restore" : "Archive"}</button>
+        <button className="secondary" disabled={busy} onClick={() => void action(refresh)}><Icon name="refresh"/>Refresh</button>
+        <button className="secondary" disabled={busy} onClick={() => void action(async () => { const copy = await api<{ id: string }>(`${path}/duplicate`, "POST"); router.push(`/projects/${copy.id}`); })}><Icon name="copy"/>Duplicate</button>
+        <button className="secondary" disabled={busy} onClick={() => void action(async () => { await api(path, "PATCH", { archived: !project.archived }); await refresh(); })}><Icon name="archive"/>{project.archived ? "Restore" : "Archive"}</button>
         <button className="secondary danger" disabled={busy} onClick={() => {
           if (confirm("Permanently delete this project, its versions and share links?")) void action(async () => { await api(path, "DELETE"); router.push("/projects"); });
-        }}>Delete</button>
+        }}><Icon name="trash"/>Delete</button>
       </div>
     </div>
     {error && <p role="alert" className="error">{error}</p>}
@@ -86,12 +87,12 @@ export default function Project({ id }: { id: string }) {
         void action(async () => { await api(path, "PATCH", { title }); await refresh(); });
       }}><label>Project title<input name="title" defaultValue={project.title} minLength={2} maxLength={120} required /></label><button disabled={busy}>Save title</button></form>
     </details>
-    <details className="card source" open><summary>Original client request</summary><p className="preserve">{project.originalRequest}</p></details>
+    <details className="card source" open={!analysis}><summary>Original client request</summary><p className="preserve">{project.originalRequest}</p></details>
     {!analysis && <div className="card section">
       <h2>Start analysis</h2><p>If AI is configured, the original request and category are sent to the configured provider. <Link href="/privacy">Privacy details</Link></p>
       <button disabled={busy || project.archived} onClick={() => void action(async () => { await api(`${path}/analyze`, "POST"); await refresh(); })}>{busy ? "Analyzing…" : "Analyze request"}</button>
     </div>}
-    {analysis && !project.archived && <Workflow key={analysis.version} id={id} version={analysis.version} approved={analysis.brief.approved} created={history.at(-1)?.createdAt??""} state={analysis.snapshot} refresh={refresh} score={analysis.readiness.overall}/>}
+    {analysis && !project.archived && <Workflow judge={judge} key={analysis.version} id={id} version={analysis.version} approved={analysis.brief.approved} created={history.at(-1)?.createdAt??""} state={analysis.snapshot} refresh={refresh} score={analysis.readiness.overall}/>}
     {analysis && <>
       {project.archived ? <div className="card section"><h2>Archived brief · Version {analysis.version}</h2><BriefText sections={analysis.brief.sections} /></div> :
         <Review scores={analysis.readiness} state={analysis.snapshot} sections={analysis.brief.sections} title={project.title} version={analysis.version} approved={analysis.brief.approved} onSave={async input => {

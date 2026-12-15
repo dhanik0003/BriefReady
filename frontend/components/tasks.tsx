@@ -1,4 +1,5 @@
 "use client";
+import {Icon} from "./icons";
 import { useEffect, useState } from "react";
 import type { Draft } from "@briefready/contracts";
 import type { Run } from "./workflow";
@@ -116,7 +117,7 @@ export default function Tasks({
                         );
                     }}
                   >
-                    Connect GitHub
+                    <Icon name="github"/>Connect GitHub
                   </button>
                 </div>
               ) : (
@@ -141,7 +142,7 @@ export default function Tasks({
                     })
                   }
                 >
-                  Disconnect GitHub
+                  <Icon name="github"/>Disconnect GitHub
                 </button>
                 <a href={info.install} target="_blank" rel="noreferrer">
                   Manage installation
