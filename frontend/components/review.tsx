@@ -91,7 +91,7 @@ export default function Review({ scores, state, sections, version, approved, tit
       </div>
     </div>}
     {tab === "Requirements" && <div className="stack">
-      <div className="heading"><h2>Requirements and evidence</h2><button className="secondary" onClick={() => setScope(value => !value)}>{scope ? "Close form" : "Add requirement"}</button></div>
+      <div className="heading"><h2 id="requirements">Requirements and evidence</h2><button className="secondary" onClick={() => setScope(value => !value)}>{scope ? "Close form" : "Add requirement"}</button></div>
       {scope && <form className="card" onSubmit={event => { event.preventDefault(); editRequirement(new FormData(event.currentTarget)); }}>
         <RequirementFields /><button disabled={busy}>Add requirement</button>
       </form>}
@@ -100,7 +100,7 @@ export default function Review({ scores, state, sections, version, approved, tit
         <p>{requirement.category} · {requirement.reviewed ? "Reviewed" : "Awaiting review"}</p>
         <p>{requirement.description}</p>
         {requirement.evidence.map((evidence, i) => <blockquote key={i}>
-          <small>{evidence.source === "ORIGINAL_REQUEST" ? "Original request" : evidence.source === "CLARIFICATION" ? "Clarification answer" : "User edit"}</small>
+          <small>{evidence.source === "ORIGINAL_REQUEST" ? "Original request" : evidence.source === "CLARIFICATION" ? "Clarification answer" : evidence.source === "CLIENT" ? "Client feedback" : evidence.source === "CHANGE_REQUEST" ? "Change request" : "User edit"}</small>
           <div className="preserve">{evidence.text}</div>
         </blockquote>)}
         <form key={version} onSubmit={event => { event.preventDefault(); editRequirement(new FormData(event.currentTarget), requirement.id); }}>
@@ -111,7 +111,7 @@ export default function Review({ scores, state, sections, version, approved, tit
       </details>)}
     </div>}
     {tab === "Clarifications" && <div className="stack">
-      <div className="heading"><h2>Clarification questions</h2><button className="secondary" onClick={() => void copy(state.questions.filter(q => q.status !== "ANSWERED").map(q => `- ${q.question}`).join("\n"))}>Copy open questions</button></div>
+      <div className="heading"><h2 id="clarifications">Clarification questions</h2><button className="secondary" onClick={() => void copy(state.questions.filter(q => q.status !== "ANSWERED").map(q => `- ${q.question}`).join("\n"))}>Copy open questions</button></div>
       <button disabled={busy || !Object.values(drafts).some(text => text.trim())} onClick={() => void save({ answers: Object.entries(drafts).filter(([, text]) => text.trim()).map(([questionId, answer]) => ({ questionId, answer, action: "answer" })) })}>Save entered answers</button>
       {state.questions.map(question => <article className="card" key={question.id}>
         <p className="eyebrow">{question.priority} priority · {question.status.toLowerCase()}</p>

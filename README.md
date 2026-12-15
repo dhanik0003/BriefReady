@@ -78,3 +78,7 @@ Apply the migration with `npm run db:deploy`. Users can create an account or sig
 ## Hackathon judge access
 
 Set `JUDGE_DEMO_ENABLED=true` on the backend and share the deployed frontend URL ending in `/judge`. Judges can also select **Judge demo login** on the sign-in page. Each visit opens an isolated sample project without credentials. Configure the database, Auth.js secret, public frontend URL, and AI provider on the backend. The optional Upstash connection applies shared demo sign-in and analysis limits. Disable the setting after judging.
+
+## Round 3
+
+See [ROUND3.md](ROUND3.md) for the additive migration, GitHub App setup, client invitation flow, scope changes, release checks and demo script. Apply the migration before the new backend starts serving requests.

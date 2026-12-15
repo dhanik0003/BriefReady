@@ -16,3 +16,11 @@ label{display:grid;gap:.3rem;margin:.85rem 0;font-weight:650}.checkbox{display:f
   .brief-print { display: block; color: #111; }
   .brief-print section { break-inside: avoid; }
 }
+.workflow fieldset{margin:0;min-width:0;border:0;padding:0;overflow-wrap:anywhere}
+.workflow fieldset.card,.workflow .card.section{border:1px solid var(--line);padding:clamp(.85rem,3vw,1.5rem);margin:1rem 0}
+.workflow h3,.workflow .divider,.workflow details{margin-top:1rem}
+.workflow details{padding:.75rem 0;border-top:1px solid var(--line)}
+.workflow .change{padding:1rem;margin:1rem 0;border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:.5rem}
+.workflow .ADDED{border-left-color:#138263}.workflow .REMOVED{border-left-color:#b33348}.workflow .CONFLICTING{border-left-color:#b77c15}
+.workflow .notice{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
+.workflow .checkbox input{flex-shrink:0}

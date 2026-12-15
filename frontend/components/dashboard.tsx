@@ -39,7 +39,7 @@ export default function Dashboard({ name, email }: { name: string; email: string
   }
 
   return <section className="workspace">
-    <div className="heading"><div><h1>My projects</h1><p>Manage requests, readiness, and saved briefs.</p></div><a className="button" href="#new-project">New project</a></div>
+    <div className="heading"><div><h1>My projects</h1><Link href="/reviews">Client reviews →</Link><p>Manage requests, readiness, and saved briefs.</p></div><a className="button" href="#new-project">New project</a></div>
     {message && <p role="status" className="notice">{message}</p>}
     {error && <div role="alert" className="error">{error} <button className="secondary" onClick={() => { setError(""); setReload(value => value + 1); }}>Retry</button></div>}
     <div className="toolbar">

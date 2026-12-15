@@ -47,7 +47,7 @@ export default function SignIn() {
       <button className="secondary" disabled={busy} onClick={() => void perform(async () => {
         const setup = await fetch("/api/health", { cache: "no-store" });
         if (!setup.ok || !(await setup.json()).authConfigured) throw new Error("Google sign-in is unavailable.");
-        await signIn("google", { redirectTo: "/projects" });
+        await signIn("google", { redirectTo: location.search.includes("review=1") ? "/reviews" : "/projects" });
       })}>Continue with Google</button>
       <Link className="button secondary" href="/judge">Judge demo login</Link>
     </div>

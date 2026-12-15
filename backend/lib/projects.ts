@@ -43,7 +43,7 @@ export async function deleteProject(ownerId: string, id: string) {
   if (!(await database().project.deleteMany({ where: { id, ownerId } })).count) throw new AppError(404, "Project not found.");
 }
 
-async function saveVersion(tx: Tx, project: Awaited<ReturnType<typeof ownedProject>>, state: AnalysisState, approved: boolean, action: string) {
+export async function saveVersion(tx: Tx, project: Awaited<ReturnType<typeof ownedProject>>, state: AnalysisState, approved: boolean, action: string) {
   const version = project.version + 1;
   const score = readiness(state);
   const unresolved = state.requirements.filter(row => row.status !== "CONFIRMED" && !state.exclusions[row.category]).length;
@@ -88,7 +88,7 @@ async function saveVersion(tx: Tx, project: Awaited<ReturnType<typeof ownedProje
   })));
   if (evidence.length) await tx.evidence.createMany({ data: evidence });
   await tx.activityLog.create({ data: { projectId: project.id, action, version } });
-  return { version };
+  return { version, analysisId:analysis.id };
 }
 
 export async function projectVersion(ownerId: string, id: string, version?: number) {

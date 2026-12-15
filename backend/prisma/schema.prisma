@@ -7,6 +7,9 @@ datasource db {
 }
 
 model User {
+  memberships ClientAccess[]
+  github      GitConnection?
+
   id            String    @id @default(uuid()) @db.Uuid
   name          String?
   email         String?   @unique
@@ -21,72 +24,84 @@ model User {
 }
 
 model Account {
-  id                String @id @default(uuid()) @db.Uuid
-  userId            String @db.Uuid
+  id                String   @id @default(uuid()) @db.Uuid
+  userId            String   @db.Uuid
   type              String
   provider          String
   providerAccountId String
-  refresh_token     String? @db.Text
-  access_token      String? @db.Text
+  refresh_token     String?  @db.Text
+  access_token      String?  @db.Text
   expires_at        Int?
   token_type        String?
   scope             String?
-  id_token          String? @db.Text
+  id_token          String?  @db.Text
   session_state     String?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
-  user              User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@unique([provider, providerAccountId])
   @@index([userId])
 }
 
 model Session {
-  id           String @id @default(uuid()) @db.Uuid
-  sessionToken String @unique
-  userId       String @db.Uuid
+  id           String   @id @default(uuid()) @db.Uuid
+  sessionToken String   @unique
+  userId       String   @db.Uuid
   expires      DateTime
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
-  user         User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([userId])
 }
 
 model VerificationToken {
   identifier String
-  token      String @unique
+  token      String   @unique
   expires    DateTime
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
+
   @@id([identifier, token])
 }
 
 model Project {
-  id              String @id @default(uuid()) @db.Uuid
-  ownerId         String @db.Uuid
+  clients    ClientAccess[]
+  repository String?
+  exports    TaskExport[]
+
+  id              String        @id @default(uuid()) @db.Uuid
+  ownerId         String        @db.Uuid
   title           String
   category        String
-  originalRequest String @db.Text
-  archived        Boolean @default(false)
-  version         Int @default(0)
+  originalRequest String        @db.Text
+  archived        Boolean       @default(false)
+  version         Int           @default(0)
   score           Int?
-  unresolved      Int @default(0)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-  owner           User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  unresolved      Int           @default(0)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  owner           User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   analyses        Analysis[]
   activities      ActivityLog[]
+
   @@index([ownerId, archived, updatedAt])
 }
 
 model Analysis {
-  id             String @id @default(uuid()) @db.Uuid
-  projectId      String @db.Uuid
+  assignments Assignment[]
+  proposals   Proposal[]   @relation("baseline")
+  applied     Proposal?    @relation("result")
+
+  id             String                  @id @default(uuid()) @db.Uuid
+  projectId      String                  @db.Uuid
   version        Int
   mode           String
   snapshot       Json
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-  project        Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+  project        Project                 @relation(fields: [projectId], references: [id], onDelete: Cascade)
   requirements   Requirement[]
   ambiguities    Ambiguity[]
   contradictions Contradiction[]
@@ -94,108 +109,118 @@ model Analysis {
   risks          ScopeRisk[]
   readiness      ReadinessSnapshot?
   brief          ProjectBrief?
+
   @@unique([projectId, version])
 }
 
 model Requirement {
-  id          String @id @default(uuid()) @db.Uuid
-  analysisId  String @db.Uuid
-  key         String @db.Uuid
+  exports TaskExport[]
+
+  id          String     @id @default(uuid()) @db.Uuid
+  analysisId  String     @db.Uuid
+  key         String     @db.Uuid
   title       String
   description String
   category    String
   status      String
   importance  String
   reviewed    Boolean
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-  analysis    Analysis @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  analysis    Analysis   @relation(fields: [analysisId], references: [id], onDelete: Cascade)
   evidence    Evidence[]
+
   @@unique([analysisId, key])
 }
 
 model Evidence {
-  id            String @id @default(uuid()) @db.Uuid
-  requirementId String @db.Uuid
+  id            String               @id @default(uuid()) @db.Uuid
+  requirementId String               @db.Uuid
   source        String
   text          String
   startIndex    Int?
   endIndex      Int?
-  answerId      String? @db.Uuid
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-  requirement   Requirement @relation(fields: [requirementId], references: [id], onDelete: Cascade)
+  answerId      String?              @db.Uuid
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  requirement   Requirement          @relation(fields: [requirementId], references: [id], onDelete: Cascade)
   answer        ClarificationAnswer? @relation(fields: [answerId], references: [id], onDelete: SetNull)
+
   @@index([requirementId])
   @@index([answerId])
 }
 
 model ClarificationQuestion {
-  id         String @id @default(uuid()) @db.Uuid
-  analysisId String @db.Uuid
-  key        String @db.Uuid
+  id         String                @id @default(uuid()) @db.Uuid
+  analysisId String                @db.Uuid
+  key        String                @db.Uuid
   question   String
   reason     String
   priority   String
   answerType String
   status     String
   details    Json
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-  analysis   Analysis @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  createdAt  DateTime              @default(now())
+  updatedAt  DateTime              @updatedAt
+  analysis   Analysis              @relation(fields: [analysisId], references: [id], onDelete: Cascade)
   answers    ClarificationAnswer[]
+
   @@unique([analysisId, key])
 }
 
 model ClarificationAnswer {
-  id         String @id @default(uuid()) @db.Uuid
-  questionId String @db.Uuid
+  id         String                @id @default(uuid()) @db.Uuid
+  questionId String                @db.Uuid
   answer     String
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  createdAt  DateTime              @default(now())
+  updatedAt  DateTime              @updatedAt
   question   ClarificationQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
   evidence   Evidence[]
+
   @@index([questionId])
 }
 
 model Ambiguity {
-  id         String @id @default(uuid()) @db.Uuid
-  analysisId String @db.Uuid
+  id         String   @id @default(uuid()) @db.Uuid
+  analysisId String   @db.Uuid
   resolved   Boolean
   details    Json
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
   analysis   Analysis @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+
   @@index([analysisId])
 }
 
 model Contradiction {
-  id         String @id @default(uuid()) @db.Uuid
-  analysisId String @db.Uuid
+  id         String   @id @default(uuid()) @db.Uuid
+  analysisId String   @db.Uuid
   resolved   Boolean
   severity   String
   details    Json
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
   analysis   Analysis @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+
   @@index([analysisId])
 }
 
 model ScopeRisk {
-  id         String @id @default(uuid()) @db.Uuid
-  analysisId String @db.Uuid
+  id         String   @id @default(uuid()) @db.Uuid
+  analysisId String   @db.Uuid
   resolved   Boolean
   severity   String
   details    Json
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
   analysis   Analysis @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+
   @@index([analysisId])
 }
 
 model ReadinessSnapshot {
-  id                   String @id @default(uuid()) @db.Uuid
-  analysisId           String @unique @db.Uuid
+  id                   String   @id @default(uuid()) @db.Uuid
+  analysisId           String   @unique @db.Uuid
   analysisVersion      Int
   overall              Int
   categoryScores       Json
@@ -207,36 +232,137 @@ model ReadinessSnapshot {
 }
 
 model ProjectBrief {
-  id         String @id @default(uuid()) @db.Uuid
-  analysisId String @unique @db.Uuid
+  id         String      @id @default(uuid()) @db.Uuid
+  analysisId String      @unique @db.Uuid
   title      String
   sections   Json
-  approved   Boolean @default(false)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-  analysis   Analysis @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  approved   Boolean     @default(false)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  analysis   Analysis    @relation(fields: [analysisId], references: [id], onDelete: Cascade)
   links      ShareLink[]
 }
 
 model ShareLink {
-  id         String @id @default(uuid()) @db.Uuid
-  briefId    String @db.Uuid
-  tokenHash  String @unique
-  expiresAt  DateTime?
-  revokedAt  DateTime?
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
-  brief      ProjectBrief @relation(fields: [briefId], references: [id], onDelete: Cascade)
+  id        String       @id @default(uuid()) @db.Uuid
+  briefId   String       @db.Uuid
+  tokenHash String       @unique
+  expiresAt DateTime?
+  revokedAt DateTime?
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  brief     ProjectBrief @relation(fields: [briefId], references: [id], onDelete: Cascade)
+
   @@index([briefId])
 }
 
 model ActivityLog {
-  id        String @id @default(uuid()) @db.Uuid
-  projectId String @db.Uuid
+  id        String   @id @default(uuid()) @db.Uuid
+  projectId String   @db.Uuid
   action    String
   version   Int?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
-  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
   @@index([projectId, createdAt])
+}
+
+model ClientAccess {
+  id          String       @id @default(uuid()) @db.Uuid
+  projectId   String       @db.Uuid
+  project     Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId      String?      @db.Uuid
+  user        User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  name        String
+  email       String
+  hash        String?      @unique
+  expires     DateTime
+  revoked     DateTime?
+  joined      DateTime?
+  createdAt   DateTime     @default(now())
+  assignments Assignment[]
+
+  @@index([userId, revoked])
+  @@index([projectId, email])
+}
+
+model Assignment {
+  id         String       @id @default(uuid()) @db.Uuid
+  accessId   String       @db.Uuid
+  access     ClientAccess @relation(fields: [accessId], references: [id], onDelete: Cascade)
+  analysisId String       @db.Uuid
+  analysis   Analysis     @relation(fields: [analysisId], references: [id], onDelete: Cascade)
+  createdAt  DateTime     @default(now())
+  decision   String?
+  comment    String?
+  decidedAt  DateTime?
+  reviewer   String?
+  notes      Feedback[]
+
+  @@unique([accessId, analysisId])
+  @@index([analysisId])
+}
+
+model Feedback {
+  id           String     @id @default(uuid()) @db.Uuid
+  assignmentId String     @db.Uuid
+  assignment   Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  author       String
+  kind         String
+  target       String     @db.Uuid
+  content      String
+  createdAt    DateTime   @default(now())
+  resolution   String?
+  resolvedAt   DateTime?
+
+  @@index([assignmentId])
+}
+
+model Proposal {
+  id         String    @id @default(uuid()) @db.Uuid
+  baselineId String    @db.Uuid
+  baseline   Analysis  @relation("baseline", fields: [baselineId], references: [id], onDelete: Cascade)
+  resultId   String?   @unique @db.Uuid
+  result     Analysis? @relation("result", fields: [resultId], references: [id], onDelete: Cascade)
+  message    String
+  items      Json
+  decisions  Json      @default("[]")
+  revision   Int       @default(0)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([baselineId])
+}
+
+model GitConnection {
+  userId    String    @id @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  login     String?
+  secret    String?
+  expires   DateTime?
+  challenge String?   @unique
+  verifier  String?
+  until     DateTime?
+}
+
+model TaskExport {
+  id            String      @id @default(uuid()) @db.Uuid
+  projectId     String      @db.Uuid
+  project       Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  key           String      @db.Uuid
+  requirementId String      @db.Uuid
+  requirement   Requirement @relation(fields: [requirementId], references: [id], onDelete: Cascade)
+  repoId        String
+  repo          String
+  actor         String
+  status        String
+  reason        String?
+  issueId       String?
+  number        Int?
+  url           String?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  @@unique([projectId, key, repoId])
 }

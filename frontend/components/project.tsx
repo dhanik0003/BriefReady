@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import type { AnalysisState, Readiness, Sections } from "@briefready/contracts";
 import { api } from "../lib/api";
+import Workflow from "./workflow";
 import Review, { BriefText } from "./review";
 
 type Version = { version: number; snapshot: AnalysisState; readiness: Readiness; brief: { title: string; sections: Sections; approved: boolean } };
@@ -42,7 +43,11 @@ export default function Project({ id }: { id: string }) {
 
   useEffect(() => {
     let active = true;
-    api<Detail>(`projects/${id}`).then(data => { if (active) setDetail(data); }).catch(failure => { if (active) setError(failure.message); });
+    api<Detail>(`projects/${id}`).then(data => { if (active) {
+      setDetail(data);
+      const requested=Number(new URLSearchParams(window.location.search).get("version"))
+      if(requested>0 && requested!==data.project.version) void api<Version>(`projects/${id}/history?version=${requested}`).then(v=>{setSelected(v);document.getElementById("history")?.scrollIntoView()}).catch(()=>setError("Version unavailable."))
+    } }).catch(failure => { if (active) setError(failure.message); });
     return () => { active = false; };
   }, [id]);
 
@@ -86,6 +91,7 @@ export default function Project({ id }: { id: string }) {
       <h2>Start analysis</h2><p>If AI is configured, the original request and category are sent to the configured provider. <Link href="/privacy">Privacy details</Link></p>
       <button disabled={busy || project.archived} onClick={() => void action(async () => { await api(`${path}/analyze`, "POST"); await refresh(); })}>{busy ? "Analyzing…" : "Analyze request"}</button>
     </div>}
+    {analysis && !project.archived && <Workflow key={analysis.version} id={id} version={analysis.version} approved={analysis.brief.approved} created={history.at(-1)?.createdAt??""} state={analysis.snapshot} refresh={refresh} score={analysis.readiness.overall}/>}
     {analysis && <>
       {project.archived ? <div className="card section"><h2>Archived brief · Version {analysis.version}</h2><BriefText sections={analysis.brief.sections} /></div> :
         <Review scores={analysis.readiness} state={analysis.snapshot} sections={analysis.brief.sections} title={project.title} version={analysis.version} approved={analysis.brief.approved} onSave={async input => {
@@ -94,7 +100,7 @@ export default function Project({ id }: { id: string }) {
         }} />}
       <div className="section grid two">
         <div className="card">
-          <h2>Readiness history</h2>
+          <h2 id="history">Readiness history</h2>
           <Progress points={points} />
           <details><summary>Version scores</summary><ul>{points.map(point => <li key={point.version}>Version {point.version} · {point.score}/100</li>)}</ul></details>
           <label>View brief version<select disabled={busy} value={selected?.version ?? ""} onChange={event => {
