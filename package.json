@@ -12,7 +12,7 @@
     "build": "npm run build -w backend && npm run build -w frontend",
     "typecheck": "npm run db:generate && tsc --noEmit",
     "test": "node --import tsx --test backend/lib/*.test.ts",
-    "postinstall": "npm run db:generate",
+    "predev": "npm run db:generate",
     "db:generate": "npm run db:generate -w backend",
     "db:dev": "npm run db:dev -w backend",
     "db:deploy": "npm run db:deploy -w backend",
